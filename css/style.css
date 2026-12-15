@@ -2416,3 +2416,9 @@ input:focus-visible {
 .contact-page p {
     margin-bottom: 15px;
 }
+
+.page-note {
+    margin-top: 25px;
+    color: #9ca3af;
+    font-size: 14px;
+}

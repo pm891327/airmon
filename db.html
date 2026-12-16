@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Base de datos | Airmon Industries</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .db-wrap { padding: 120px 20px 60px; max-width: 1200px; margin: 0 auto; }
+        .db-panel { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 18px; margin-top: 16px; }
+        .db-tables { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+        .db-table-btn { padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.05); color: #fff; cursor: pointer; }
+        .db-table-btn.active { background: #1a73e8; }
+        .db-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 16px; display:block; overflow:auto; }
+        .db-table th, .db-table td { border-bottom: 1px solid rgba(255,255,255,0.08); padding: 8px 10px; text-align: left; white-space: nowrap; max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
+        .db-table th { color: #93c5fd; }
+        .db-input { padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15); background: rgba(0,0,0,0.25); color: #fff; min-width: 280px; }
+        .db-row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+        .db-msg { margin-top:10px; min-height:1.2em; }
+        .db-msg.err { color:#f87171; } .db-msg.ok { color:#6ee7a8; }
+    </style>
+</head>
+<body>
+    <main class="db-wrap">
+        <a href="index.html" class="login-logo">AIRMON <span>INDUSTRIES</span></a>
+        <h1>Visor local de base de datos</h1>
+        <p>Esta página solo se deve usar en local. Requiere el <code>ADMIN_TOKEN</code> de <code>api/.env</code> para consultar las tablas.</p>
+
+        <section class="db-panel">
+            <div class="db-row">
+                <input id="admin-token" class="db-input" type="password" placeholder="ADMIN_TOKEN (por defecto: cambia-esto)">
+                <button id="connect-db" class="hero-button-primary" type="button">Conectar</button>
+                <button id="refresh-db" class="hero-button-secondary" type="button" disabled>Recargar</button>
+            </div>
+            <p id="db-msg" class="db-msg"></p>
+            <div id="db-tables" class="db-tables"></div>
+            <div id="db-data"></div>
+        </section>
+    </main>
+    <script>
+        const API_BASE = (location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+            ? 'http://localhost:3310'
+            : '';
+        const msg = document.getElementById('db-msg');
+        const tablesBox = document.getElementById('db-tables');
+        const dataBox = document.getElementById('db-data');
+        const tokenInput = document.getElementById('admin-token');
+        const connectBtn = document.getElementById('connect-db');
+        const refreshBtn = document.getElementById('refresh-db');
+        let currentTable = '';
+
+        function setMsg(t, ok) { msg.textContent = t; msg.className = 'db-msg ' + (ok ? 'ok' : 'err'); }
+
+        async function fetchDb(path) {
+            const res = await fetch(API_BASE + path, { headers: { 'x-admin-token': tokenInput.value.trim() || 'cambia-esto' } });
+            const text = await res.text();
+            let data; try { data = text ? JSON.parse(text) : {}; } catch { data = { raw: text }; }
+            if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+            return data;
+        }
+
+        async function loadTables() {
+            const r = await fetchDb('/api/admin/db/tables');
+            tablesBox.innerHTML = '';
+            r.tables.forEach(t => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'db-table-btn' + (t === currentTable ? ' active' : '');
+                b.textContent = t + ' (' + r.counts[t] + ')';
+                b.addEventListener('click', () => { currentTable = t; loadRows(); });
+                tablesBox.appendChild(b);
+            });
+            if (!currentTable && r.tables.length) { currentTable = r.tables[0]; loadRows(); }
+            refreshBtn.disabled = false;
+            setMsg('Conectado. Tablas: ' + r.tables.length, true);
+        }
+
+        async function loadRows() {
+            if (!currentTable) return;
+            // clear active
+            tablesBox.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.textContent.startsWith(currentTable + ' (')));
+            const r = await fetchDb('/api/admin/db/rows?table=' + encodeURIComponent(currentTable) + '&limit=200');
+            if (!r.rows.length) { dataBox.innerHTML = '<p>Sin filas.</p>'; return; }
+            const cols = r.columns;
+            const head = '<thead><tr>' + cols.map(c => '<th>' + c + '</th>').join('') + '</tr></thead>';
+            const body = '<tbody>' + r.rows.map(row => '<tr>' + cols.map(c => {
+                let v = row[c];
+                if (v === null) v = 'NULL';
+                if (typeof v === 'object') v = JSON.stringify(v);
+                return '<td title="' + String(v).replace(/"/g,'&quot;') + '">' + String(v).replace(/</g,'&lt;') + '</td>';
+            }).join('') + '</tr>').join('') + '</tbody>';
+            dataBox.innerHTML = '<h2>' + currentTable + '</h2><table class="db-table">' + head + body + '</table>';
+        }
+
+        connectBtn.addEventListener('click', async () => {
+            try { await loadTables(); } catch (e) { setMsg('Error: ' + e.message, false); }
+        });
+        refreshBtn.addEventListener('click', async () => {
+            try { await loadTables(); if (currentTable) await loadRows(); } catch (e) { setMsg('Error: ' + e.message, false); }
+        });
+        tokenInput.value = 'cambia-esto';
+    </script>
+</body>
+</html>

@@ -2422,3 +2422,18 @@ input:focus-visible {
     color: #9ca3af;
     font-size: 14px;
 }
+/* Mensajes de formulario (login/registro) */
+.form-message {
+    min-height: 1.2em;
+    margin: 4px 0 0;
+    font-size: 14px;
+    line-height: 1.4;
+}
+.logged-in-box {
+    margin-top: 14px;
+    text-align: center;
+}
+.logged-in-box .login-register {
+    width: 100%;
+    cursor: pointer;
+}

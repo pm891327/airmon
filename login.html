@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -18,7 +18,7 @@
                 <p>Accede a tu cuenta Airmon Industries.</p>
                 
             </div>
-            <form class="login-form">
+            <form class="login-form" id="login-form">
                 <div class="login-field">
                     <label for="email">Correo electrónico</label>
                     <input type="email" name="email" id="email" autocomplete="email" placeholder="ejemplo@ejemplo.com" required>
@@ -29,7 +29,7 @@
                     <input type="password" name="password" id="password" placeholder="Introduce tu contraseña" autocomplete="current-password" required>
                 </div>
                 <div class="login-options">
-                    <label for="remember-option" class="remember-option">
+                    <label for="remember" class="remember-option">
                         <input type="checkbox" name="remember" id="remember">
                         <span>Recordarme</span>
                     </label>
@@ -37,7 +37,11 @@
 
                 </div>
                 <button type="submit" class="login-submit">Iniciar sesión</button>
+                <p id="login-message" class="form-message" role="status" aria-live="polite"></p>
             </form>
+            <div id="logged-in-box" class="logged-in-box" style="display:none;">
+                <button type="button" id="logout-button" class="login-register">Cerrar sesión</button>
+            </div>
             <div class="login-divider">
                 <span>¿Aún no tienes cuenta?</span>
             </div>
@@ -47,5 +51,6 @@
         <a href="index.html">Volver a la tienda</a>
         <p class="login-footer"> © 2026 Airmon Industries. Todos los derechos reservados.</p>
     </main>
+    <script src="js/script.js"></script>
 </body>
 </html>
